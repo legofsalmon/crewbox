@@ -99,3 +99,21 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  livekit-windows:
+    # The release's Windows box unzips LiveKit, and nothing else in CI runs on
+    # Windows, so a runner-image change that broke the unzip (Expand-Archive,
+    # December 2026) was first seen by a release. This catches it on the PR.
+    name: LiveKit fetch and unzip (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-livekit.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LIVEKIT_VERSION: ${{ vars.LIVEKIT_VERSION }}
+      - run: build/livekit/livekit-server.exe --version
