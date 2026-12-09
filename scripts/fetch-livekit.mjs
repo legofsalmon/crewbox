@@ -231,16 +231,13 @@ if (actual !== expected) {
 writeFileSync(archive, Buffer.from(body))
 
 if (asset.name.endsWith('.zip')) {
-  // PowerShell's Expand-Archive is the one unzip every Windows runner has.
-  execFileSync(
-    'powershell',
-    [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -Path "${archive}" -DestinationPath "${outDir}" -Force`,
-    ],
-    { stdio: 'inherit' }
-  )
+  // Windows' own tar (bsdtar, in System32 since Windows 10) reads zip. Named by
+  // its full path because Git's GNU tar can come first on PATH, and GNU tar
+  // cannot open a zip. PowerShell's Expand-Archive was used here until the
+  // December 2026 runner image broke it ("Cannot find an overload for
+  // ExtractToDirectory and the argument count: 3"), which failed v1.5.0.
+  const systemTar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+  execFileSync(systemTar, ['-xf', archive, '-C', outDir], { stdio: 'inherit' })
 } else {
   execFileSync('tar', ['-xzf', archive, '-C', outDir], { stdio: 'inherit' })
 }
