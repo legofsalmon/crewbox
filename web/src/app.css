@@ -29,6 +29,10 @@
   --bg-hover: var(--ds-surface-inset);
   --bg-active: var(--ds-surface-raised-hover);
   --border: var(--ds-line-subtle);
+  /* A control's edge: every field and plain button, 3:1 on what it sits on,
+     so a button reads as one and not as words in a faint box (design system
+     0.17.1). --border stays the hairline between panels and rows. */
+  --line-control: var(--ds-line-control);
 
   /* Three text levels. --text-faint is read (times, hints), so it takes the
      tertiary ink, which clears AA on every surface above. */
@@ -241,7 +245,7 @@ ul {
   height: 48px;
   padding: 0 14px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   font-size: 16px; /* prevents iOS zoom-on-focus */
   outline: none;
@@ -880,7 +884,7 @@ a.app-version {
   height: 42px;
   padding: 0 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   font-size: 16px; /* prevents iOS zoom-on-focus */
 }
@@ -908,7 +912,7 @@ a.app-version {
 
 .confirm-cancel {
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   color: var(--text);
 }
 
@@ -1269,7 +1273,7 @@ a.app-version {
 .filter-author {
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   padding: 6px 8px;
   font-size: 13px;
@@ -1294,7 +1298,7 @@ a.app-version {
   flex-shrink: 0;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text-muted);
   font-size: 13px;
@@ -1526,7 +1530,7 @@ a.app-version {
   flex: 1;
   resize: none;
   background: var(--bg-raised);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   padding: 13px 16px;
   font-size: 16px; /* prevents iOS zoom-on-focus */
@@ -1582,7 +1586,7 @@ a.app-version {
   display: grid;
   place-items: center;
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg-raised);
   flex-shrink: 0;
 }
@@ -2140,7 +2144,7 @@ a.app-version {
   height: 40px;
   border-radius: 50%;
   background: var(--bg-raised);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--line-control);
   font-size: 16px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
@@ -2349,7 +2353,7 @@ a.app-version {
   height: 44px;
   padding: 0 10px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font-size: 15px;
@@ -2484,7 +2488,7 @@ a.app-version {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -2905,7 +2909,7 @@ a.app-version {
   height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font-size: 16px;
@@ -3055,7 +3059,7 @@ a.app-version {
   max-width: 180px;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   padding: 0 8px;
 }
@@ -3085,7 +3089,7 @@ a.app-version {
   height: 36px;
   padding: 0 10px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -3101,6 +3105,9 @@ a.app-version {
 
 .admin-department-error {
   margin: 0 20px 8px;
+  /* One line high even when empty (design system 0.18.0). */
+  min-height: calc(13.5px * 1.5);
+  line-height: 1.5;
 }
 
 /* "Use the box's admin password": a way out of the PIN, said as words in
@@ -3119,7 +3126,7 @@ a.app-version {
 .admin-btn {
   padding: 6px 12px;
   font-size: 13.5px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   background: var(--bg-hover);
   white-space: nowrap;
@@ -3165,7 +3172,7 @@ a.app-version {
 .admin-inline-form input,
 .admin-channel-form input {
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   padding: 6px 10px;
   font-size: 14px;
@@ -3231,7 +3238,7 @@ a.app-version {
   height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font-size: 15px;
@@ -3257,7 +3264,7 @@ a.app-version {
   height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font-size: 15px;
@@ -3974,7 +3981,7 @@ a.app-version {
   height: 42px;
   padding: 0 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   font-size: 16px; /* prevents iOS zoom-on-focus */
   outline: none;
@@ -4139,7 +4146,7 @@ a.app-version {
 .confirm-field textarea {
   padding: 10px 12px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -4227,7 +4234,7 @@ a.app-version {
 
 .crash-secondary {
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   color: var(--text);
   align-self: flex-start;
 }
@@ -4379,7 +4386,7 @@ a.app-version {
   min-height: 36px;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   padding: 0 8px;
 }
