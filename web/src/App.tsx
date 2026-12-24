@@ -7,7 +7,8 @@ import Sidebar from './components/Sidebar.tsx'
 import ChannelView from './components/ChannelView.tsx'
 import SearchOverlay from './components/SearchOverlay.tsx'
 import Settings from './components/Settings.tsx'
-import OnAirBar from './components/OnAirBar.tsx'
+import { OnAirFallback } from './components/OnAirBar.tsx'
+import TabBar from './shell/TabBar.tsx'
 import PanicBar from './components/PanicBar.tsx'
 import CueLight from './components/CueLight.tsx'
 import VoiceBar from './components/VoiceBar.tsx'
@@ -303,13 +304,13 @@ function Shell() {
         </div>
       )}
       <PanicBar />
-      <OnAirBar />
       <VoiceBar />
       <CueLight />
       <div className={`layout ${sidebarOpen ? 'sidebar-open' : ''}`}>
         <Sidebar />
         {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
         <main className="main">
+          <OnAirFallback />
           {/* A module or channel that throws takes only this pane down: the
               sidebar, the voice bar and every other module keep working, and
               moving anywhere else clears it. */}
@@ -323,6 +324,7 @@ function Shell() {
           </ErrorBoundary>
         </main>
       </div>
+      <TabBar />
       {searchOpen && <SearchOverlay />}
       {settingsOpen && <Settings />}
       {audioSettingsOpen && <AudioSettings />}

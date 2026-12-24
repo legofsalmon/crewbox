@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { documentUndoTarget, registerShortcut } from '../../../shell/keys.ts'
 import { useStore } from '../../../store.ts'
 import { useToasts } from './toastContext.ts'
@@ -255,6 +256,7 @@ export default function SheetView({ sheetId, onClose }: { sheetId: string; onClo
         <SyncStatusChip sheetId={sheetId} />
         <PresenceAvatars sheetId={sheetId} />
       </header>
+      <OnAirSlot />
 
       <Toolbar
         doc={doc}

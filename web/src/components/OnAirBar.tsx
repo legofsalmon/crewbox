@@ -1,4 +1,43 @@
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { useStore } from '../store.ts'
+
+/*
+ * Where it sits: at the top of the pane, just under its header (Colly,
+ * 2026-12-24). The header says where you are; this says who is live, and
+ * the tab bar keeps the bottom of the screen for getting about. Each pane
+ * puts an <OnAirSlot /> after its header. A pane that has none (an error
+ * screen, a view added later) still gets the bar, at the top of the pane,
+ * from <OnAirFallback />: a tally that silently goes missing is worse than
+ * one in the wrong place.
+ */
+let slots = 0
+const listeners = new Set<() => void>()
+const subscribe = (fn: () => void) => {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+const slotCount = () => slots
+const changed = (by: number) => {
+  slots += by
+  for (const fn of listeners) fn()
+}
+
+/** The bar, under this pane's header. */
+export function OnAirSlot() {
+  // Layout, not passive: the fallback has to stand down before the first
+  // paint, or the bar draws twice for a frame.
+  useLayoutEffect(() => {
+    changed(1)
+    return () => changed(-1)
+  }, [])
+  return <OnAirBar />
+}
+
+/** The bar at the top of the pane, only when the pane has no slot. */
+export function OnAirFallback() {
+  const count = useSyncExternalStore(subscribe, slotCount)
+  return count === 0 ? <OnAirBar /> : null
+}
 
 /**
  * Who is live on camera.

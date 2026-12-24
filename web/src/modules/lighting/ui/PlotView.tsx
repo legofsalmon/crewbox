@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { deliveredNote, deliverText, type Delivered } from '../../../lib/download.ts'
 import { useFileDrop } from '../../../lib/useFileDrop.ts'
 import { documentUndoTarget, registerShortcut } from '../../../shell/keys.ts'
@@ -252,6 +253,7 @@ export default function PlotView({ plotId, onClose }: { plotId: string; onClose:
         <SyncChip plotId={plotId} />
         <PresenceAvatars plotId={plotId} />
       </header>
+      <OnAirSlot />
 
       <div className={styles.toolbar}>
         <div className={styles.tabs} role="tablist">

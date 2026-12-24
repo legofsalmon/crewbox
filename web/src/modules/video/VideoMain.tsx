@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { VideoAction, VideoIntent } from '@crewbox/shared'
 import DrawerButton from '../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../components/OnAirBar.tsx'
 import { useStore } from '../../store.ts'
 import {
   addProcessor,
@@ -191,6 +192,7 @@ function LedWallsPane() {
           </span>
         )}
       </header>
+      <OnAirSlot />
 
       {/*
         Unconditional. It used to render only before the first successful

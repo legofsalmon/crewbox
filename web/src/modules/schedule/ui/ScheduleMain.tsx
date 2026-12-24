@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { useAgenda } from '../../../shell/timetable/hooks.ts'
 import { relative } from '@crewbox/shared'
 import { addAct, stagesIn } from '../../../shell/timetable/model.ts'
@@ -51,6 +52,7 @@ export default function ScheduleMain() {
           Who’s on, where and when — shared with everyone on the box, and the one place it’s kept.
         </p>
       </header>
+      <OnAirSlot />
 
       {editing ? (
         <ActEditor acts={acts} onAdd={add} />

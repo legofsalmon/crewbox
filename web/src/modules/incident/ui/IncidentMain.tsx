@@ -9,6 +9,7 @@ import {
   type IncidentSeverity,
 } from '@crewbox/shared'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { deliveredNote, deliverText } from '../../../lib/download.ts'
 import { useStore } from '../../../store.ts'
 import {
@@ -203,6 +204,7 @@ export default function IncidentMain() {
           </p>
         )}
       </header>
+      <OnAirSlot />
 
       {(filing || correcting) && (
         <LogEntryForm

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ProcessorStatus } from '@crewbox/shared'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { useStore } from '../../../store.ts'
 import { useDocMissing } from '../../../lib/docs/hooks.ts'
 import { deliverFile, deliveredNote } from '../../../lib/download.ts'
@@ -419,6 +420,7 @@ export default function ScreensView({ id, onClose }: { id: string; onClose: () =
           <DrawerButton />
           <h1 className={styles.title}>Screen map</h1>
         </header>
+        <OnAirSlot />
         <p className={styles.note}>
           This screen map is not on this box, or has been deleted.{' '}
           <button type="button" className={styles.linkButton} onClick={onClose}>
@@ -435,6 +437,7 @@ export default function ScreensView({ id, onClose }: { id: string; onClose: () =
           <DrawerButton />
           <h1 className={styles.title}>{snapshot?.meta.title || 'Screen map'}</h1>
         </header>
+        <OnAirSlot />
         <p className={styles.note}>Opening…</p>
       </div>
     )
@@ -530,6 +533,7 @@ export default function ScreensView({ id, onClose }: { id: string; onClose: () =
           </button>
         </div>
       </header>
+      <OnAirSlot />
 
       <div className={styles.body}>
         <p className={styles.meta}>

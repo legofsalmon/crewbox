@@ -2243,14 +2243,235 @@ a.app-version {
   text-align: center;
 }
 
+/* ----------------------------------------------------------------- tab bar */
+/*
+ * Phones only (under 900px; the sidebar is on screen above that). The four
+ * places crew go between all night, with search set apart (TabBar.tsx).
+ *
+ * Docked, solid, along the bottom by default: the Android app, as Material 3
+ * Expressive draws it, and a phone's browser tab, where the browser has its
+ * own bar underneath. In flow at the foot of .app, so every pane, the
+ * composer included, ends above it with nothing to clear.
+ *
+ * html[data-bar='float'] is the iPhone app or crewbox on an iPhone's home
+ * screen, over a reading view: the design system's floating navbar (0.23.0),
+ * a pill in glass with search beside it. Tab words at the caption size,
+ * semibold, as sess-sys settled on (Colly, 23 December 2026: 16px bold was
+ * "quite cramped").
+ */
+.tab-bar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .tab-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    gap: var(--ds-space-1);
+    padding: 0 var(--ds-space-2) env(safe-area-inset-bottom);
+    background: var(--bg-raised);
+    border-top: 1px solid var(--border);
+  }
+
+  .tab-bar-pill {
+    flex: 1;
+    display: flex;
+  }
+
+  .tab-bar-item,
+  .tab-bar-apart {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--ds-text-caption-size);
+    line-height: var(--ds-text-caption-leading);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      color var(--ds-duration-fast) var(--ds-ease-standard),
+      background-color var(--ds-duration-fast) var(--ds-ease-standard);
+  }
+
+  .tab-bar-item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tab-bar-item span:not(.badge) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Search stands apart: neutral, a picture without a word, the way the
+     phone's own bars set it beside the tabs. */
+  .tab-bar-apart {
+    width: 56px;
+    flex: none;
+  }
+
+  /* Here: the cyan of "you", as the sidebar's current row is. */
+  .tab-bar-item[aria-current='page'] {
+    color: var(--accent);
+  }
+
+  .tab-bar-item[aria-current='page'] svg {
+    background: var(--accent-soft);
+    border-radius: 99px;
+    padding: 2px 14px;
+    box-sizing: content-box;
+  }
+
+  .tab-bar-item:focus-visible,
+  .tab-bar-apart:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    border-radius: var(--radius-control);
+  }
+
+  .tab-bar-badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    min-width: 18px;
+    line-height: 1.4;
+  }
+
+  /* Typing: the keyboard takes the bottom of the screen, and the composer
+     should sit straight on it, not on four tabs. */
+  .app:has(.main :is(textarea, input, select):focus) .tab-bar {
+    display: none;
+  }
+
+  /* The bar takes the home indicator's inset; the composer no longer has to. */
+  html[data-bar] .app:not(:has(.main :is(textarea, input, select):focus)) .composer {
+    padding-bottom: 14px;
+  }
+
+  html[data-bar] .toast-stack {
+    bottom: calc(84px + 64px + env(safe-area-inset-bottom));
+  }
+
+  html[data-bar] .ptt-dock {
+    bottom: calc(96px + 64px);
+  }
+
+  /* -------- floating, in glass: an installed iPhone over a reading view */
+  html[data-bar='float'] .tab-bar {
+    position: fixed;
+    left: var(--ds-space-3);
+    right: var(--ds-space-3);
+    bottom: max(var(--ds-space-2), env(safe-area-inset-bottom));
+    z-index: 30;
+    gap: var(--ds-space-2);
+    padding: 0;
+    background: none;
+    border: 0;
+    pointer-events: none;
+  }
+
+  /* The pane ends above the floating bar, so nothing it holds is ever
+     under the glass for good: the last message and the composer clear it. */
+  html[data-bar='float'] .app:not(:has(.main :is(textarea, input, select):focus)) .layout {
+    padding-bottom: calc(62px + var(--ds-space-3));
+  }
+
+  html[data-bar='float'] .tab-bar-pill,
+  html[data-bar='float'] .tab-bar-apart {
+    pointer-events: auto;
+    background-color: var(--ds-surface-glass);
+    -webkit-backdrop-filter: blur(var(--ds-size-glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--ds-size-glass-blur)) saturate(140%);
+    border: 1px solid var(--ds-line-strong);
+    box-shadow: var(--ds-elevation-menu);
+    border-radius: 99px;
+  }
+
+  html[data-bar='float'] .tab-bar-pill {
+    padding: var(--ds-space-1);
+  }
+
+  html[data-bar='float'] .tab-bar-item {
+    min-height: 52px;
+    border-radius: 99px;
+  }
+
+  html[data-bar='float'] .tab-bar-item[aria-current='page'] {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  html[data-bar='float'] .tab-bar-item[aria-current='page'] svg {
+    color: var(--accent);
+  }
+
+  html[data-bar='float'] .tab-bar-item[aria-current='page'] svg {
+    background: none;
+    padding: 0;
+  }
+
+  html[data-bar='float'] .tab-bar-apart {
+    color: var(--text);
+  }
+
+  html[data-bar='float'] .tab-bar-apart {
+    width: 62px;
+    min-height: 62px;
+    align-self: flex-end;
+  }
+
+  html[data-bar='float'] .tab-bar-badge {
+    box-shadow: 0 0 0 2px var(--bg-raised);
+  }
+
+  html[data-bar='float'] .composer {
+    padding-bottom: 14px;
+  }
+
+  html[data-bar='float'] .toast-stack {
+    bottom: calc(84px + 62px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Glass gives way to the solid overlay where a person has asked for less
+   transparency or more contrast, or the browser can't blur. */
+@media (max-width: 900px) and (prefers-reduced-transparency: reduce),
+  (max-width: 900px) and (prefers-contrast: more) {
+  html[data-bar='float'] .tab-bar-pill,
+  html[data-bar='float'] .tab-bar-apart {
+    background-color: var(--ds-surface-overlay);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-bar='float'] .tab-bar-pill,
+  html[data-bar='float'] .tab-bar-apart {
+    background-color: var(--ds-surface-overlay);
+  }
+}
+
 /* ------------------------------------------------------------------ on air */
 /* Full width and top of the stack. Its whole job is to be impossible to miss
    by someone who is not looking at their phone — which is the state anyone
-   on camera should be in. */
+   on camera should be in.
+   In flow just under the pane's header (OnAirBar.tsx), not stuck above the
+   whole app: up there it sat over the open drawer's event name. */
 .on-air {
-  position: sticky;
-  top: 0;
-  z-index: 60;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
