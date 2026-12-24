@@ -48,6 +48,32 @@ heads grow faint beam cones pointing where the desk is pointing them —
 
 ![The plan on a phone](shot:lighting-plan-phone)
 
+## The building round the rig
+
+**Venue**, beside Positions, draws the building on all three views: its walls
+and stage as faint lines behind the rig. One person brings it in, and it is
+then part of the plot, so every device on the box has it with no internet.
+
+There are two ways to bring one in:
+
+- **From your company's venue library.** Press **Connect a venue library…** and
+  paste the private link a director makes in Session Hire, under Admin,
+  Connections, Venues in other apps. Then choose a venue. This needs internet,
+  which the box's Wi-Fi often doesn't have, so do it before you leave or on
+  mobile data. The link stays on that device and is never in the plot.
+- **From a file.** **Open a venue file…** takes a DXF, a GLB, or the venue file
+  from a Session Hire show pack, and needs no internet.
+
+The middle of the drawing starts on the centre line at the downstage edge,
+which is seldom where it belongs. Set **Across**, **Upstage**, **Floor height**
+and **Angle** until the stage in the drawing is where the stage is. Undo works
+on all of it, and **Remove** takes the building out again.
+
+- A big drawing keeps its biggest shapes, up to 4,000 lines, so a phone can
+  still turn it. The dialog says when something was left out.
+- Plan and Front go a little way past the rig to take in the nearest walls. To
+  see the whole building, open 3D and zoom out.
+
 ## What the drawings need from your data
 
 The drawings are only as good as the plot's numbers:

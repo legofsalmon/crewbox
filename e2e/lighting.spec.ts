@@ -35,6 +35,50 @@ const addFixture = async (
   await row.getByLabel(/^Address/).press('Enter')
 }
 
+test('a venue opened from a file is round the rig on every device', async ({ browser }) => {
+  const alice = await newDevice(browser, 'Alice Venue')
+  const bob = await newDevice(browser, 'Bob Venue')
+  const plotName = uniqueName('Hall Rig')
+
+  await openLighting(alice)
+  await createPlot(alice, plotName)
+  await alice.getByRole('button', { name: 'Venue', exact: true }).click()
+  const dialog = alice.getByRole('dialog', { name: 'Venue' })
+  const hall = {
+    format: 'letissier/venue',
+    version: 1,
+    venue: {
+      id: 'hall1',
+      name: 'Made-up Hall',
+      kind: 'plan',
+      metresPerUnit: 1,
+      origin: [0, 0],
+      layers: [{ name: 'WALLS', use: 'walls', height: 5 }],
+    },
+    plan: [
+      { name: 'WALLS', lines: [{ points: [-10, -15, 10, -15, 10, 15, -10, 15], closed: true }] },
+    ],
+  }
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'hall.venue.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(hall)),
+  })
+  await expect(dialog.getByText('20.0 × 30.0 m, 5.0 m high')).toBeVisible()
+  await dialog.getByLabel('Upstage m').fill('4')
+  await dialog.getByLabel('Upstage m').press('Enter')
+
+  await openLighting(bob)
+  await bob.locator('main').getByText(plotName).first().click()
+  await bob.getByRole('tab', { name: '3D' }).click()
+  await expect(bob.locator('main svg path[class*="venue"]')).toHaveCount(1)
+  await bob.getByRole('button', { name: 'Venue', exact: true }).click()
+  await expect(bob.getByRole('dialog', { name: 'Venue' }).getByLabel('Upstage m')).toHaveValue('4')
+
+  await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(bob.locator('main svg path[class*="venue"]')).toHaveCount(0)
+})
+
 test('a plot syncs between two devices with crew identity presence', async ({ browser }) => {
   const alice = await newDevice(browser, 'Alice Lighting')
   const bob = await newDevice(browser, 'Bob Lighting')

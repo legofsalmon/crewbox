@@ -9,9 +9,11 @@ import {
   type FixtureType,
   type PlotMeta,
   type PlotSnapshot,
+  type PlotVenue,
   type Position,
   type PositionKind,
 } from './types'
+import type { VenueOutline, VenuePlace } from './venueOutline'
 
 /**
  * Y.Doc structure and operations for a lighting plot.
@@ -32,6 +34,7 @@ export interface PlotRoots {
   positions: Y.Array<YEntity>
   fixtures: Y.Array<YEntity>
   types: Y.Array<YEntity>
+  venue: Y.Map<unknown>
 }
 
 export const getPlotRoots = (doc: Y.Doc): PlotRoots => ({
@@ -39,6 +42,7 @@ export const getPlotRoots = (doc: Y.Doc): PlotRoots => ({
   positions: doc.getArray<YEntity>('positions'),
   fixtures: doc.getArray<YEntity>('fixtures'),
   types: doc.getArray<YEntity>('types'),
+  venue: doc.getMap('venue'),
 })
 
 const mapFrom = (obj: Record<string, unknown>): YEntity => {
@@ -106,6 +110,42 @@ export const initPlot = (doc: Y.Doc, options: InitPlotOptions): void => {
 export const setPlotMeta = (doc: Y.Doc, field: keyof PlotMeta, value: string): void => {
   const { meta } = getPlotRoots(doc)
   transact(doc, () => meta.set(field, value))
+}
+
+// --- Venue ------------------------------------------------------------------
+
+/**
+ * Put a building round the rig, in place of the one there. Its lines are one
+ * value, not a shared list: nobody edits a wall here, and two people bringing
+ * a venue in at once should end with one building and not half of each.
+ */
+export const setVenue = (doc: Y.Doc, name: string, outline: VenueOutline): void => {
+  const { venue, meta } = getPlotRoots(doc)
+  transact(doc, () => {
+    // The same hall brought in again, after its drawing changed, stays put.
+    if (venue.get('name') !== name) {
+      for (const key of ['x', 'y', 'z', 'rotation']) venue.set(key, 0)
+    }
+    venue.set('name', name)
+    // The bytes are the platform's own order, which is little-endian on
+    // everything the box and its phones run on.
+    venue.set('lines', new Uint8Array(outline.lines.buffer.slice(0)))
+    if (!meta.get('venue')) meta.set('venue', name)
+  })
+}
+
+export const placeVenue = (doc: Y.Doc, place: Partial<VenuePlace>): void => {
+  const { venue } = getPlotRoots(doc)
+  transact(doc, () => {
+    for (const [key, value] of Object.entries(place)) venue.set(key, value)
+  })
+}
+
+export const removeVenue = (doc: Y.Doc): void => {
+  const { venue } = getPlotRoots(doc)
+  transact(doc, () => {
+    for (const key of [...venue.keys()]) venue.delete(key)
+  })
 }
 
 // --- Positions --------------------------------------------------------------
@@ -357,6 +397,29 @@ const readChannels = (value: unknown): GdtfChannel[] | undefined => {
   return channels.length > 0 ? channels : undefined
 }
 
+/** Read once for as long as the bytes are the same, as they are on nearly every change. */
+const outlines = new WeakMap<Uint8Array, Int32Array>()
+
+const readVenue = (venue: Y.Map<unknown>): PlotVenue | null => {
+  const bytes = venue.get('lines')
+  // Six four-byte numbers a line, or it is not an outline this build knows.
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length % 24 !== 0) return null
+  let lines = outlines.get(bytes)
+  if (!lines) {
+    // Copied, because what comes off the wire need not start on a whole number.
+    lines = new Int32Array(bytes.slice().buffer)
+    outlines.set(bytes, lines)
+  }
+  return {
+    name: str(venue.get('name')) || 'Venue',
+    lines,
+    x: num(venue.get('x'), 0),
+    y: num(venue.get('y'), 0),
+    z: num(venue.get('z'), 0),
+    rotation: num(venue.get('rotation'), 0),
+  }
+}
+
 /**
  * Plain-object view of the doc for rendering. Every field is read
  * defensively: a doc can arrive from a peer running an older build, and a
@@ -364,9 +427,10 @@ const readChannels = (value: unknown): GdtfChannel[] | undefined => {
  * list someone is standing under a truss reading.
  */
 export const snapshotPlot = (doc: Y.Doc): PlotSnapshot => {
-  const { meta, positions, fixtures, types } = getPlotRoots(doc)
+  const { meta, positions, fixtures, types, venue } = getPlotRoots(doc)
 
   return {
+    venue: readVenue(venue),
     meta: {
       title: str(meta.get('title')) || 'Untitled Plot',
       venue: str(meta.get('venue')),

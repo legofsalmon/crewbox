@@ -30,6 +30,8 @@ export default tseslint.config(
       '**/build/',
       // Vendored from the design system by `npm run ds:sync`; never edited here.
       'web/src/ds/',
+      // Copied from pixelmapmaker by its venue:sync; changed there, not here.
+      'web/src/modules/lighting/venue/',
       '**/data/',
       // Generated native platform projects (Phase 5 owns these).
       'native/android/',

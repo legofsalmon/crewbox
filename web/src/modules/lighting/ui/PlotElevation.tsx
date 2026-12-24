@@ -3,8 +3,10 @@ import { useLiveLook } from '../store/useLiveLook.ts'
 import { fixturePoint3, isVertical, positionEnds } from '../model/geometry'
 import { fixturesOnPosition } from '../model/plotDoc'
 import type { Fixture, PlotSnapshot } from '../model/types'
+import { outlinePath } from '../model/venueOutline'
 import type { PlotIssues } from '../store/hooks'
 import styles from './PlotPlan.module.scss'
+import { usePlacedVenue, venueRoom } from './usePlacedVenue.ts'
 import { usePanZoom } from './usePanZoom.ts'
 
 /**
@@ -47,6 +49,8 @@ export default function PlotElevation({
   const { zoom, step, boxProps } = usePanZoom(svgRef)
   const look = useLiveLook(snapshot)
 
+  const building = usePlacedVenue(snapshot.venue)
+
   /**
    * Everything the elevation has to fit, in metres.
    *
@@ -67,13 +71,24 @@ export default function PlotElevation({
       if (fixture.z !== null) zs.push(fixture.z)
     }
     const pad = 2
-    return {
+    const box = {
       minX: Math.min(...xs) - pad,
       maxX: Math.max(...xs) + pad,
       minZ: 0,
       maxZ: Math.max(...zs) + pad,
     }
-  }, [snapshot.positions, snapshot.fixtures])
+    if (!building) return box
+    const aside = Math.max(
+      venueRoom(building, 0, -1, box.minX, 15),
+      venueRoom(building, 0, 1, box.maxX, 15)
+    )
+    return {
+      minX: box.minX - aside,
+      maxX: box.maxX + aside,
+      minZ: 0,
+      maxZ: box.maxZ + venueRoom(building, 2, 1, box.maxZ, 8),
+    }
+  }, [snapshot.positions, snapshot.fixtures, building])
 
   /** How far upstage anything gets, for the depth shading. */
   const depthRange = useMemo(() => {
@@ -153,6 +168,13 @@ export default function PlotElevation({
                 </text>
               </g>
             ))}
+
+          {building && (
+            <path
+              className={styles.venue}
+              d={outlinePath(building, (x, _y, z) => [px(x), pz(z)])}
+            />
+          )}
 
           {/* The deck, and the centre line the whole rig is hung about. */}
           <line x1={0} y1={pz(0)} x2={width} y2={pz(0)} className={styles.stageEdge} />
