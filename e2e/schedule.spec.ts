@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { strToU8, zipSync } from 'fflate'
 import { newDevice, test, uniqueName } from './helpers'
 
 /**
@@ -88,4 +89,79 @@ test('the running order is reachable and carries the shell drawer', async ({ bro
   // takes it out of the accessibility tree altogether, so no role query can
   // see it even with toBeAttached.
   await expect(page.locator('main .hamburger')).toBeAttached()
+})
+
+test('a show pack goes on the box once, and what the crew changed since stays', async ({
+  browser,
+}) => {
+  const job = uniqueName('PACK')
+  const stage = uniqueName('STAGE')
+  const venue = {
+    format: 'letissier/venue',
+    version: 1,
+    venue: {
+      id: 'pack-hall',
+      name: 'Hall',
+      kind: 'plan',
+      metresPerUnit: 1,
+      origin: [0, 0],
+      layers: [{ name: 'WALLS', use: 'walls', height: 6 }],
+    },
+    plan: [{ name: 'WALLS', lines: [{ points: [-10, -8, 10, -8, 10, 8, -10, 8], closed: true }] }],
+  }
+  const files: Record<string, string> = {
+    'manifest.json': JSON.stringify({
+      format: 'session-hire/show-pack',
+      formatVersion: 1,
+      job: { name: job },
+      files: [{ path: 'venue-1.venue.json', kind: 'venue-3d', venue: 'Pier Hall' }],
+    }),
+    'running-order.csv': `id,name,stage,date,start,end,changeover,phase_id\r\np-1,OPENER,${stage},2026-10-22,18:00,18:45,,p\r\np-2,HEADLINER,${stage},2026-10-22,21:00,22:00,,p\r\n`,
+    'crew.csv': 'name,phone\r\nAoife,+44 7700 900105\r\n',
+    'venue-1.venue.json': JSON.stringify(venue),
+  }
+  const buffer = Buffer.from(
+    zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])))
+  )
+  const page = await newDevice(browser)
+  await openRunningOrder(page)
+  const editor = page.locator('main')
+  await editor.getByRole('button', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Show pack' })
+  const open = async () => {
+    await editor.getByRole('button', { name: 'Open a show pack…' }).click()
+    await dialog
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'show-pack.zip', mimeType: 'application/zip', buffer })
+  }
+
+  await open()
+  await expect(dialog.getByLabel('Add 2 acts')).toBeChecked()
+  await dialog.getByRole('button', { name: 'Put it on the box' }).click()
+  await expect(dialog.getByRole('status')).toContainText('2 acts added to the running order')
+  await expect(dialog.getByRole('status')).toContainText('Pier Hall is in the lighting plot')
+  await dialog.getByRole('button', { name: 'Done' }).click()
+
+  // On site the headliner slips; the office's pack is the older of the two.
+  const other = await newDevice(browser)
+  await openRunningOrder(other)
+  await other.locator('main').getByRole('button', { name: 'Edit' }).click()
+  const slot = other
+    .locator('main')
+    .locator('div')
+    .filter({ has: other.getByRole('button', { name: 'Remove HEADLINER', exact: true }) })
+    .last()
+  await slot.getByLabel('On', { exact: true }).fill('21:20')
+
+  await open()
+  await expect(dialog.getByText('Change 1 act already here')).toBeVisible()
+  await expect(dialog.getByText('1 act is here already')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Put it on the box' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(slot.getByLabel('On', { exact: true })).toHaveValue('21:20')
+
+  await page.goto('/m/lighting')
+  await page.locator('main').getByRole('button', { name: job }).first().click()
+  await page.getByRole('tab', { name: '3D' }).click()
+  await expect(page.locator('main svg path[class*="venue"]')).toHaveCount(1)
 })

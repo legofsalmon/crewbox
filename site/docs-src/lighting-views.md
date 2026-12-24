@@ -61,8 +61,8 @@ There are two ways to bring one in:
   Connections, Venues in other apps. Then choose a venue. This needs internet,
   which the box's Wi-Fi often doesn't have, so do it before you leave or on
   mobile data. The link stays on that device and is never in the plot.
-- **From a file.** **Open a venue file…** takes a DXF, a GLB, or the venue file
-  from a Session Hire show pack, and needs no internet.
+- **From a file.** **Open a venue file…** takes a DXF, a GLB or a Session Hire
+  show pack, and needs no internet.
 
 The middle of the drawing starts on the centre line at the downstage edge,
 which is seldom where it belongs. Set **Across**, **Upstage**, **Floor height**

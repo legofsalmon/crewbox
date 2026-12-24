@@ -6,6 +6,7 @@ import { addAct, stagesIn } from '../../../shell/timetable/model.ts'
 import { timetable } from '../../../shell/timetable/store.ts'
 import ActEditor from './ActEditor.tsx'
 import FollowStageButton from '../../../components/FollowStageButton.tsx'
+import ShowPackDialog from '../pack/ShowPackDialog.tsx'
 import styles from './Schedule.module.css'
 
 /**
@@ -22,6 +23,7 @@ import styles from './Schedule.module.css'
 export default function ScheduleMain() {
   const { stages, acts, loaded } = useAgenda()
   const [editing, setEditing] = useState(false)
+  const [packing, setPacking] = useState(false)
 
   const add = () => {
     // A new act inherits the stage already in use, because the common case is
@@ -53,7 +55,7 @@ export default function ScheduleMain() {
       </header>
 
       {editing ? (
-        <ActEditor acts={acts} onAdd={add} />
+        <ActEditor acts={acts} onAdd={add} onOpenPack={() => setPacking(true)} />
       ) : stages.length === 0 ? (
         <div className={styles.empty}>
           {!loaded ? (
@@ -68,6 +70,12 @@ export default function ScheduleMain() {
               <button className={styles.link} onClick={add}>
                 Add the first act
               </button>
+              <p className={styles.emptyHint}>
+                Got a show pack from Session Hire?{' '}
+                <button className={styles.link} onClick={() => setPacking(true)}>
+                  Open it here
+                </button>
+              </p>
             </>
           )}
         </div>
@@ -116,6 +124,8 @@ export default function ScheduleMain() {
           ))}
         </ul>
       )}
+
+      {packing && <ShowPackDialog onClose={() => setPacking(false)} />}
     </div>
   )
 }

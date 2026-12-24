@@ -14,10 +14,24 @@ import {
   type VenueFeed,
 } from '../venue/feed'
 import { importVenue, VENUE_ACCEPT, type ImportedVenue } from '../venue/importVenue'
+import { isShowPack, readShowPack } from '../../schedule/pack/showPack.ts'
 import styles from './VenueDialog.module.scss'
 
 const said = (error: unknown) =>
   error instanceof Error ? error.message : 'That venue could not be read.'
+
+/** A venue file, or the one inside a show pack: the zip is what a chief is sent. */
+async function openVenueFile(file: File): Promise<ImportedVenue> {
+  if (!isShowPack(file)) return importVenue(file.name, await file.arrayBuffer())
+  const { venues } = readShowPack(new Uint8Array(await file.arrayBuffer()))
+  if (venues.length === 0) throw new Error('There is no 3D plan of the venue in that show pack.')
+  if (venues.length > 1) {
+    throw new Error(
+      `That show pack has ${venues.length} venues in it. Open it from Running order, Edit, to choose where each goes.`
+    )
+  }
+  return importVenue('pack.venue.json', venues[0]!.bytes)
+}
 
 /**
  * The building the rig hangs in: bring one in, and say where it stands.
@@ -100,18 +114,17 @@ export default function VenueDialog({
               <input
                 type="file"
                 className={styles.fileInput}
-                accept={VENUE_ACCEPT}
+                accept={`${VENUE_ACCEPT},.zip`}
                 disabled={busy !== null}
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   e.target.value = ''
-                  if (file)
-                    void bringIn(async () => importVenue(file.name, await file.arrayBuffer()))
+                  if (file) void bringIn(() => openVenueFile(file))
                 }}
               />
             </label>
             <span className={styles.note}>
-              A DXF, a GLB, or the venue file in a Session Hire show pack. This needs no internet.
+              A DXF, a GLB or a Session Hire show pack. This needs no internet.
             </span>
           </div>
 

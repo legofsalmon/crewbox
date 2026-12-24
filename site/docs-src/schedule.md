@@ -29,6 +29,22 @@ work.
 Stage names are offered back to you as you type them, because "Main Stage"
 and "Main stage" are two stages to a computer and one to a crew.
 
+## Opening a show pack
+
+A job in Session Hire can make a **show pack**: one zip with the running order,
+the venue's 3D plan and the paperwork. **Running order → Edit → Open a show
+pack…** puts it on the box, with no internet needed. Before anything goes on, it
+lists what would:
+
+- **Acts** that aren't here yet are added. One that is here with other times
+  keeps the times on the box, unless you tick to take the pack's.
+- **The venue** is drawn in a lighting plot, a new one or one you have.
+- **The rig and patch lists**, if somebody filled them in, make a lighting plot
+  and a patch sheet.
+
+Opening the same job's pack again adds only what is new. The crew's names and
+numbers, the contacts and the kit stay in the zip and never go on the box.
+
 ## What it shows
 
 Per stage, ordered so whatever is happening soonest is at the top:
