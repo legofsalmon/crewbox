@@ -19,7 +19,15 @@ import styles from './Schedule.module.css'
  * disagree — which also puts a just-added, timeless act at the bottom, where
  * the finger that added it already is.
  */
-export default function ActEditor({ acts, onAdd }: { acts: Act[]; onAdd: () => void }) {
+export default function ActEditor({
+  acts,
+  onAdd,
+  onOpenPack,
+}: {
+  acts: Act[]
+  onAdd: () => void
+  onOpenPack: () => void
+}) {
   const doc = timetable().doc
   const set = (id: string, field: keyof Omit<Act, 'id'>, value: string | number) =>
     updateAct(doc, id, { [field]: value })
@@ -91,9 +99,14 @@ export default function ActEditor({ acts, onAdd }: { acts: Act[]; onAdd: () => v
         ))}
       </datalist>
 
-      <button className={styles.addAct} onClick={onAdd}>
-        + Add act
-      </button>
+      <div className={styles.editorActions}>
+        <button className={styles.addAct} onClick={onAdd}>
+          + Add act
+        </button>
+        <button className={styles.toggle} onClick={onOpenPack}>
+          Open a show pack…
+        </button>
+      </div>
       <p className={styles.editorHint}>
         Changes are shared as you type — everyone on the box sees them straight away.
       </p>

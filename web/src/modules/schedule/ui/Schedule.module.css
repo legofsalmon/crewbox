@@ -251,6 +251,12 @@
   cursor: pointer;
 }
 
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .editorHint {
   margin: 0;
   color: var(--text-muted);
