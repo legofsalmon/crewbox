@@ -181,3 +181,13 @@
   font-size: 9px;
   text-anchor: middle;
 }
+
+// The building round the rig: there to be hung in, so it stays quieter than
+// anything that is hung.
+.venue {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  opacity: 0.55;
+  pointer-events: none;
+}

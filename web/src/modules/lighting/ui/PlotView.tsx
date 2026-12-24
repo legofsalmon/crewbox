@@ -25,6 +25,7 @@ import Plot3D from './Plot3D'
 import PlotElevation from './PlotElevation'
 import PlotPlan from './PlotPlan'
 import PositionManager from './PositionManager'
+import VenueDialog from './VenueDialog'
 import styles from './PlotView.module.scss'
 import { isRigFile, rigFileAccept, rigFileProblem } from './rigFile.ts'
 
@@ -142,6 +143,7 @@ export default function PlotView({ plotId, onClose }: { plotId: string; onClose:
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = snapshot?.fixtures.find((fixture) => fixture.id === selectedId) ?? null
   const [showPositions, setShowPositions] = useState(false)
+  const [showVenue, setShowVenue] = useState(false)
   const [showShare, setShowShare] = useState(false)
   // Seeded when the selector imported a file and navigated here — the
   // import summary must survive the route change.
@@ -298,6 +300,9 @@ export default function PlotView({ plotId, onClose }: { plotId: string; onClose:
           <button type="button" className={styles.action} onClick={() => setShowPositions(true)}>
             Positions
           </button>
+          <button type="button" className={styles.action} onClick={() => setShowVenue(true)}>
+            Venue
+          </button>
           <button type="button" className={styles.action} onClick={() => addFixture(doc)}>
             + Fixture
           </button>
@@ -397,6 +402,10 @@ export default function PlotView({ plotId, onClose }: { plotId: string; onClose:
 
       {showPositions && (
         <PositionManager doc={doc} snapshot={snapshot} onClose={() => setShowPositions(false)} />
+      )}
+
+      {showVenue && (
+        <VenueDialog doc={doc} venue={snapshot.venue} onClose={() => setShowVenue(false)} />
       )}
 
       {showShare && (

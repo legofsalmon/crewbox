@@ -13,7 +13,9 @@ import {
 } from '../model/geometry'
 import { fixturesOnPosition } from '../model/plotDoc'
 import type { Fixture, FixtureType, PlotSnapshot } from '../model/types'
+import { inFrontOf, outlinePath } from '../model/venueOutline'
 import type { PlotIssues } from '../store/hooks'
+import { usePlacedVenue } from './usePlacedVenue.ts'
 import styles from './Plot3D.module.scss'
 
 /**
@@ -178,6 +180,7 @@ export default function Plot3D({
   const select = useRef(onSelect)
   select.current = onSelect
 
+  const building = usePlacedVenue(snapshot.venue)
   const pivot = useMemo(() => plotPivot(snapshot.positions), [snapshot.positions])
   const radius = useMemo(() => plotRadius(snapshot.positions, pivot), [snapshot.positions, pivot])
 
@@ -236,17 +239,21 @@ export default function Plot3D({
    * sorting it honestly would let a floor line paint over a shin buster
    * standing on it.
    */
-  const { grid, scene, labels } = useMemo(() => {
+  const { grid, venue, scene, labels } = useMemo(() => {
+    // Zooming out normally only draws the rig smaller. In a building that is
+    // a wider and wider lens, which stretches the room, so there the camera
+    // walks back instead. The rig comes out the same size either way.
+    const eye = building && zoom < 1 ? { ...camera, distance: camera.distance / zoom } : camera
     /** World metres → SVG pixels, keeping the depth and scale for sorting. */
     // Pixels per projected unit, chosen so the rig's own extent fills the
-    // frame. `project` already divides by the camera distance, so this
+    // frame. `project` already divides by the eye distance, so this
     // multiplies it back out — the two together mean distance controls how
     // strong the perspective is and zoom controls how big things are, rather
     // than one knob doing a muddled version of both.
     const pixels =
-      ((FIT * Math.min(size.width, size.height)) / 2 / radius) * (camera.distance / 14) * zoom
+      ((FIT * Math.min(size.width, size.height)) / 2 / radius) * (eye.distance / 14) * zoom
     const to = (point: Point3) => {
-      const p = project(point, camera, pivot)
+      const p = project(point, eye, pivot)
       return {
         x: size.width / 2 + p.x * pixels,
         y: size.height / 2 + p.y * pixels,
@@ -440,10 +447,21 @@ export default function Plot3D({
 
     return {
       grid: gridNodes,
+      // Behind the rig rather than sorted into it: the plot is about what
+      // hangs in the building, and a wall must never cross out a fixture.
+      venue: building && (
+        <path
+          className={styles.venue}
+          d={outlinePath(inFrontOf(building, eye, pivot), (x, y, z) => {
+            const p = to({ x, y, z })
+            return [p.x, p.y]
+          })}
+        />
+      ),
       scene: items.sort((a, b) => b.depth - a.depth).map((item) => item.node),
       labels: labelNodes,
     }
-  }, [snapshot, issues, selectedId, camera, pivot, radius, zoom, size, look])
+  }, [snapshot, issues, selectedId, camera, pivot, radius, zoom, size, look, building])
 
   return (
     <div className={styles.wrap}>
@@ -451,7 +469,14 @@ export default function Plot3D({
         <button
           type="button"
           className={styles.zoomButton}
-          onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.2) * 10) / 10))}
+          onClick={() =>
+            setZoom((z) => {
+              // A hall is several times the size of the rig in it, so with one
+              // there you can stand further back. The last steps are smaller.
+              const next = Math.round((z - (z > 0.4 ? 0.2 : 0.1)) * 10) / 10
+              return Math.max(building ? 0.1 : 0.4, next)
+            })
+          }
           aria-label="Zoom out"
         >
           −
@@ -491,6 +516,7 @@ export default function Plot3D({
           onPointerCancel={endOrbit}
         >
           {grid}
+          {venue}
           {scene}
           {labels}
         </svg>

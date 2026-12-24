@@ -4,8 +4,10 @@ import { useLiveLook } from '../store/useLiveLook.ts'
 import { fixturePoint3, positionEnds } from '../model/geometry'
 import { fixturesOnPosition, updatePosition } from '../model/plotDoc'
 import type { Fixture, PlotSnapshot, Position } from '../model/types'
+import { outlinePath } from '../model/venueOutline'
 import type { PlotIssues } from '../store/hooks'
 import styles from './PlotPlan.module.scss'
+import { usePlacedVenue, venueRoom } from './usePlacedVenue.ts'
 import { usePanZoom } from './usePanZoom.ts'
 
 /**
@@ -69,6 +71,8 @@ export default function PlotPlan({
   // not schedule a render of its own.
   const committed = useRef<Committed | null>(null)
 
+  const building = usePlacedVenue(snapshot.venue)
+
   /** Bounds in metres, padded, so the whole rig fits whatever its extent. */
   const bounds = useMemo(() => {
     const xs: number[] = [-6, 6]
@@ -83,13 +87,25 @@ export default function PlotPlan({
       if (fixture.y !== null) ys.push(fixture.y)
     }
     const pad = 2
-    return {
+    const box = {
       minX: Math.min(...xs) - pad,
       maxX: Math.max(...xs) + pad,
       minY: Math.min(...ys) - pad,
       maxY: Math.max(...ys) + pad,
     }
-  }, [snapshot.positions, snapshot.fixtures])
+    if (!building) return box
+    // The same both sides, so the rig stays in the middle, where the plan opens.
+    const aside = Math.max(
+      venueRoom(building, 0, -1, box.minX, 15),
+      venueRoom(building, 0, 1, box.maxX, 15)
+    )
+    return {
+      minX: box.minX - aside,
+      maxX: box.maxX + aside,
+      minY: box.minY - venueRoom(building, 1, -1, box.minY, 8),
+      maxY: box.maxY + venueRoom(building, 1, 1, box.maxY, 8),
+    }
+  }, [snapshot.positions, snapshot.fixtures, building])
 
   const width = (bounds.maxX - bounds.minX) * SCALE * zoom
   const height = (bounds.maxY - bounds.minY) * SCALE * zoom
@@ -191,6 +207,10 @@ export default function PlotPlan({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
         >
+          {building && (
+            <path className={styles.venue} d={outlinePath(building, (x, y) => [px(x), py(y)])} />
+          )}
+
           {/* Centre line and the downstage edge, so the plan has a stage in it. */}
           <line
             x1={px(0)}
