@@ -19,6 +19,10 @@ import styles from './ShowPackDialog.module.css'
 const NEW = 'new'
 const NONE = ''
 const said = (error: unknown) => (error instanceof Error ? error.message : 'It could not be read.')
+/** "Sat 26", as the same call at seven comes round each day. */
+const dayOf = (date: string) =>
+  date &&
+  new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
 
 /**
@@ -122,6 +126,7 @@ function Contents({ pack, onDone }: { pack: ShowPack; onDone: (lines: string[]) 
   const { entries } = usePlotIndex()
   const { entries: sheets } = useSheetIndex()
   const plan = useMemo(() => planActs(snapshot.acts, pack.acts), [snapshot.acts, pack.acts])
+  const days = new Set(plan.add.map((act) => act.date)).size
   const lighting = modules.includes('lighting')
   const patch = modules.includes('patch')
 
@@ -238,7 +243,11 @@ function Contents({ pack, onDone }: { pack: ShowPack; onDone: (lines: string[]) 
                 </label>
                 <ul className={styles.acts}>
                   {plan.add.slice(0, 6).map((act, i) => (
-                    <li key={i}>{[act.start, act.name, act.stage].filter(Boolean).join(' · ')}</li>
+                    <li key={i}>
+                      {[days > 1 && dayOf(act.date), act.start, act.name, act.stage]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </li>
                   ))}
                   {plan.add.length > 6 && <li>and {plan.add.length - 6} more</li>}
                 </ul>
