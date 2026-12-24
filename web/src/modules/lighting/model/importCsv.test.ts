@@ -166,6 +166,7 @@ describe('CSV export', () => {
   it('round-trips through the importer', () => {
     const plot: PlotSnapshot = {
       meta: { title: 'Main Stage', venue: 'Worthy Farm', date: '2026-06-24', notes: '' },
+      venue: null,
       positions: [
         {
           id: 'p1',

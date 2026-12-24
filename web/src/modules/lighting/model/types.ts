@@ -1,4 +1,5 @@
 import type { GdtfChannel } from './gdtf'
+import type { Outline, VenuePlace } from './venueOutline'
 
 /**
  * The lighting module's domain types.
@@ -160,8 +161,16 @@ export interface PlotMeta {
   notes: string
 }
 
+/** The building the rig hangs in, as an outline (see venueOutline.ts). */
+export interface PlotVenue extends VenuePlace {
+  name: string
+  lines: Outline
+}
+
 export interface PlotSnapshot {
   meta: PlotMeta
+  /** Null until somebody brings one in. */
+  venue: PlotVenue | null
   positions: Position[]
   fixtures: Fixture[]
   /** Fixture types defined in this plot, on top of the built-ins. */
