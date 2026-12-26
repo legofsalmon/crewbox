@@ -124,7 +124,7 @@ export default function VenueDialog({
               />
             </label>
             <span className={styles.note}>
-              A DXF, a GLB or a Session Hire show pack. This needs no internet.
+              A DWG, a DXF, a GLB or a Session Hire show pack. This needs no internet.
             </span>
           </div>
 

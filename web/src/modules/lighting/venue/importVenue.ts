@@ -1,4 +1,4 @@
-import { decodeDxf, parseDxf } from './dxf';
+import { decodeDxf, isDwg, parseDxf } from './dxf';
 import { unpackVenue } from './file';
 import { guessUnits, guessUse, middleOf, planExtent } from './plan';
 import type { VenueDef, VenueGeometry } from './types';
@@ -25,12 +25,22 @@ async function hash(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<strin
   return hex(new Uint8Array(lanes.buffer));
 }
 
+const sizeInWords = (metres: number) => (metres < 0.01 ? `${Math.max(1, Math.round(metres * 1000))} mm` : metres < 1 ? `${Math.round(metres * 100)} cm` : `${metres.toFixed(1)} m`);
+
+/** The part that reads a DWG is large, so it is only fetched for one. */
+async function readDwg(bytes: ArrayBuffer) {
+  let part: typeof import('./dwg');
+  try {
+    part = await import('./dwg');
+  } catch {
+    throw new Error('The part that reads DWGs could not be loaded. Check the connection and try again, or save the drawing as a DXF and import that.');
+  }
+  return part.parseDwg(bytes);
+}
+
 /** Read a drawing, a model or a saved venue. Throws with what to do about it. */
 export async function importVenue(fileName: string, bytes: ArrayBuffer): Promise<ImportedVenue> {
   const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1].toLowerCase() ?? '';
-  if (ext === 'dwg') {
-    throw new Error('A DWG cannot be read here yet. In your CAD software, save it as a DXF for a plan, or export a GLB for a 3D model, and import that.');
-  }
   if (ext === 'gltf') throw new Error('A .gltf keeps its shapes in separate files. Export it as a single .glb instead.');
   if (bytes.byteLength > MAX_BYTES) {
     throw new Error(`That file is ${Math.round(bytes.byteLength / 1048576)} MB and the most this can take is 80 MB. Purge the drawing, or export only the parts you need.`);
@@ -58,13 +68,13 @@ export async function importVenue(fileName: string, bytes: ArrayBuffer): Promise
     };
   }
 
-  if (ext !== 'dxf') throw new Error('Choose a .dxf drawing, a .glb model or a .venue.json file.');
+  if (ext !== 'dxf' && ext !== 'dwg') throw new Error('Choose a .dwg or .dxf drawing, a .glb model or a .venue.json file.');
 
-  const drawing = parseDxf(decodeDxf(bytes));
+  const drawing = isDwg(bytes) ? await readDwg(bytes) : parseDxf(decodeDxf(bytes));
   if (!drawing.layers.length) {
     throw new Error(
       drawing.solids
-        ? 'Everything in that drawing is a 3D solid, which only CAD software can open. Export it as a GLB and import that.'
+        ? 'Everything in that drawing is a 3D solid or a special object, which only CAD software can open. Export it as a GLB and import that.'
         : 'There are no lines in that drawing to show.'
     );
   }
@@ -76,6 +86,8 @@ export async function importVenue(fileName: string, bytes: ArrayBuffer): Promise
   const notes: string[] = [];
   if (drawing.metresPerUnit === null) notes.push('The drawing does not say what units it is in, so check the size below.');
   if (drawing.solids) notes.push(`${drawing.solids} 3D object${drawing.solids === 1 ? '' : 's'} could not be read. Export a GLB from your CAD software to bring those in.`);
+  const metresPerUnit = drawing.metresPerUnit ?? guessUnits(extent);
+  if (drawing.thinnedTo) notes.push(`The drawing is too detailed to show whole, so lines smaller than ${sizeInWords(drawing.thinnedTo * metresPerUnit)} were left out.`);
   if (drawing.truncated) notes.push('The drawing is too detailed to show whole, so part of it was left out. Purge it or export fewer layers.');
 
   return {
@@ -84,7 +96,7 @@ export async function importVenue(fileName: string, bytes: ArrayBuffer): Promise
       name,
       kind: 'plan',
       fileName,
-      metresPerUnit: drawing.metresPerUnit ?? guessUnits(extent),
+      metresPerUnit,
       origin: middleOf(extent),
       zUp: false,
       layers,

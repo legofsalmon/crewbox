@@ -307,7 +307,9 @@ describe('the SSH client, against a real SSH server', () => {
 
   async function sshServer(password: string) {
     const { Server, utils } = await import('ssh2')
-    const hostKey = utils.generateKeyPairSync('ed25519').private
+    // Not ed25519: ssh2 drops a leading zero from that public key, so about one
+    // in 256 comes out as a key it then can't read, and the test fails.
+    const hostKey = utils.generateKeyPairSync('ecdsa', { bits: 256 }).private
     const executed: string[] = []
     server = new Server({ hostKeys: [hostKey] }, (client) => {
       client.on('authentication', (ctx) => {
