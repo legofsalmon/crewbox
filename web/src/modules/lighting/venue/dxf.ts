@@ -16,27 +16,41 @@ export interface DxfPlan {
   solids: number;
   /** There was more than this will draw, so the rest was left out. */
   truncated: boolean;
+  /** Too detailed to show whole: lines smaller than this, in the drawing's units, were left out. 0 when none were. */
+  thinnedTo: number;
 }
 
 /** $INSUNITS codes worth knowing. */
-const UNITS: Record<number, number> = {
+export const UNITS: Record<number, number> = {
   1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1, 7: 1000, 10: 0.9144, 14: 0.1, 21: 1200 / 3937,
 };
 
-const MAX_POINTS = 600_000;
+/** About 9 MB as a venue file, under the 10 MB Session Hire keeps. */
+const MAX_POINTS = 250_000;
 /** Blocks inside blocks repeated by arrays can multiply without end. */
-const MAX_STEPS = 2_000_000;
+const MAX_STEPS = 6_000_000;
 const MAX_DEPTH = 16;
 
-type Pair = [code: number, value: string];
-interface Entity {
+export type Pair = [code: number, value: string];
+export interface Entity {
   type: string;
   pairs: Pair[];
   vertices?: Entity[];
+  /** Its linework once worked out, as a block's is placed many times. */
+  lines?: PlanLine[];
 }
-interface Block {
+export interface Block {
   base: [number, number];
   entities: Entity[];
+}
+/** A drawing taken apart but not yet laid out, whichever kind of file it came from. */
+export interface Drawing {
+  metresPerUnit: number | null;
+  /** Layers frozen or switched off. */
+  off: Set<string>;
+  block: (name: string) => Block | undefined;
+  /** What is in the model, not on its printed sheets. */
+  drawn: () => Iterable<Entity>;
 }
 
 /** x' = a·x + c·y + e, y' = b·x + d·y + f */
@@ -188,14 +202,68 @@ function linesOf(e: Entity): PlanLine[] {
       const order = e.type === '3DFACE' ? [0, 1, 2, 3] : [0, 1, 3, 2];
       return one(order.flatMap((i) => p[i]), true);
     }
+    case 'MLINE': {
+      // Each vertex, the way its corner is cut, and how far along that cut each of its lines passes.
+      const vertices: Array<{ x: number; y: number; mx: number; my: number; at: number[] }> = [];
+      let first = false;
+      for (const [code, value] of e.pairs) {
+        const v = Number.parseFloat(value) || 0;
+        const last = vertices[vertices.length - 1];
+        if (code === 11) vertices.push({ x: v, y: 0, mx: 0, my: 0, at: [] });
+        else if (!last) continue;
+        else if (code === 21) last.y = v;
+        else if (code === 13) last.mx = v;
+        else if (code === 23) last.my = v;
+        else if (code === 74) first = true;
+        else if (code === 41 && first) {
+          last.at.push(v);
+          first = false;
+        }
+      }
+      const closed = (num(e, 71) & 2) === 2;
+      return (vertices[0]?.at ?? []).flatMap((_, i) => one(vertices.flatMap((v) => [v.x + v.mx * (v.at[i] ?? 0), v.y + v.my * (v.at[i] ?? 0)]), closed));
+    }
     default:
       return [];
   }
 }
 
+/** How big a line is, in steps of about 1.4 times. */
+const stepOf = (points: number[]) => {
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < points.length; i += 2) {
+    x0 = Math.min(x0, points[i]);
+    x1 = Math.max(x1, points[i]);
+    y0 = Math.min(y0, points[i + 1]);
+    y1 = Math.max(y1, points[i + 1]);
+  }
+  return Math.floor(2 * Math.log2(Math.hypot(x1 - x0, y1 - y0)));
+};
+const sizeOfStep = (step: number) => 2 ** (step / 2);
+
+/** A line's points as one number, the same whichever end it was drawn from. */
+function markOf({ points, closed }: PlanLine): number {
+  const n = points.length;
+  const back = points[0] > points[n - 2] || (points[0] === points[n - 2] && points[1] > points[n - 1]);
+  let a = closed ? 1 : 2;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < n; i += 2) {
+    const at = back ? n - 2 - i : i;
+    for (const v of [points[at], points[at + 1]]) {
+      const w = Math.round(v * 1e4);
+      a = Math.imul(a ^ (w | 0), 0x01000193) ^ (a >>> 15);
+      b = Math.imul(b ^ Math.floor(w / 4096), 0x85ebca6b) ^ (b >>> 13);
+    }
+  }
+  return (a >>> 0) * 0x200000 + ((b >>> 0) & 0x1fffff);
+}
+
 const SOLIDS = new Set(['3DSOLID', 'BODY', 'REGION', 'SURFACE', 'EXTRUDEDSURFACE', 'LOFTEDSURFACE', 'REVOLVEDSURFACE', 'SWEPTSURFACE', 'PLANESURFACE', 'NURBSURFACE', 'MESH', 'ACAD_PROXY_ENTITY']);
 /** These are written in their own plane, which a negative z axis turns over. */
 const OWN_PLANE = new Set(['LWPOLYLINE', 'POLYLINE', 'CIRCLE', 'ARC', 'INSERT', 'SOLID', 'TRACE']);
+
+/** A DWG says which AutoCAD it is for in its first letters, whatever the file is called. */
+export const isDwg = (bytes: ArrayBuffer) => /^AC[\d.]{4}/.test(new TextDecoder('latin1').decode(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 6))));
 
 /** Text of a DXF, whichever way its letters are stored. */
 export function decodeDxf(bytes: ArrayBuffer): string {
@@ -203,7 +271,6 @@ export function decodeDxf(bytes: ArrayBuffer): string {
   if (head.startsWith('AutoCAD Binary DXF')) {
     throw new Error('This is a binary DXF. Save it again as an ASCII (text) DXF and import that.');
   }
-  if (/^AC10\d\d/.test(head)) throw new Error('This is a DWG inside. Save it as a DXF from your CAD software and import that.');
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -277,17 +344,69 @@ export function parseDxf(text: string): DxfPlan {
       drawn = entities('ENDSEC');
     }
   }
-  if (!sections) throw new Error('That file does not read as a DXF drawing.');
+  if (!sections) throw new Error('That file does not read as a DWG or DXF drawing.');
+  return layOut({ metresPerUnit, off, block: (name) => blocks.get(name.toUpperCase()), drawn: () => drawn });
+}
 
+/**
+ * Everything drawn, as lines on their layers, with each block put where it is used.
+ *
+ * One moving light or LED panel taken from its maker's 3D model can be a
+ * million lines, most of them on top of each other from above. A drawing too
+ * detailed to show whole loses its repeats and then its smallest lines, the
+ * same size on every layer, so it is never a whole layer that goes missing.
+ */
+export function layOut(drawing: Drawing): DxfPlan {
+  const whole = place(drawing, false);
+  return whole ?? place(drawing, true)!;
+}
+
+/** Null when there is too much and it was not asked to thin it. */
+function place({ metresPerUnit, off, block: blockNamed, drawn }: Drawing, thin: boolean): DxfPlan | null {
   const layers = new Map<string, PlanLine[]>();
+  /** Thinning: lines by how big they are, so the smallest can go as more come in. */
+  const bySize = new Map<number, { points: number; lines: Array<[layer: string, line: PlanLine]> }>();
+  const seen = new Map<string, Set<number>>();
+  let smallest = -Infinity;
+  let full = false;
   let solids = 0;
   let points = 0;
   let steps = 0;
   let truncated = false;
 
-  const place = (list: Entity[], m: Matrix, inherited: string | null, depth: number) => {
+  const keep = (layer: string, line: PlanLine) => {
+    points += line.points.length / 2;
+    if (!thin) {
+      const into = layers.get(layer);
+      if (into) into.push(line);
+      else layers.set(layer, [line]);
+      full = points > MAX_POINTS;
+      return;
+    }
+    const step = stepOf(line.points);
+    let marks = seen.get(layer);
+    if (!marks) seen.set(layer, (marks = new Set()));
+    const mark = markOf(line);
+    if (step <= smallest || marks.has(mark)) {
+      points -= line.points.length / 2;
+      return;
+    }
+    marks.add(mark);
+    const alike = bySize.get(step) ?? { points: 0, lines: [] };
+    alike.points += line.points.length / 2;
+    alike.lines.push([layer, line]);
+    bySize.set(step, alike);
+    while (points > MAX_POINTS && bySize.size > 1) {
+      smallest = Math.min(...bySize.keys());
+      points -= bySize.get(smallest)!.points;
+      bySize.delete(smallest);
+    }
+  };
+
+  const put = (list: Iterable<Entity>, m: Matrix, inherited: string | null, depth: number) => {
     for (const e of list) {
-      if (points > MAX_POINTS || ++steps > MAX_STEPS) {
+      if (full) return;
+      if (++steps > MAX_STEPS) {
         truncated = true;
         return;
       }
@@ -303,25 +422,25 @@ export function parseDxf(text: string): DxfPlan {
       const turned = OWN_PLANE.has(e.type) && num(e, 230, 1) < 0 ? times(m, FLIPPED) : m;
 
       if (e.type === 'INSERT') {
-        const block = blocks.get((str(e, 2) ?? '').toUpperCase());
+        const block = blockNamed(str(e, 2) ?? '');
         if (!block || depth >= MAX_DEPTH) continue;
         const a = (num(e, 50) * Math.PI) / 180;
         const [cos, sin, sx, sy] = [Math.cos(a), Math.sin(a), num(e, 41, 1), num(e, 42, 1)];
         const cols = Math.max(1, num(e, 70, 1));
         const lines = Math.max(1, num(e, 71, 1));
-        for (let r = 0; r < lines && !truncated; r++) {
-          for (let c = 0; c < cols && !truncated; c++) {
+        for (let r = 0; r < lines && !truncated && !full; r++) {
+          for (let c = 0; c < cols && !truncated && !full; c++) {
             const dx = c * num(e, 44);
             const dy = r * num(e, 45);
-            const put: Matrix = [cos * sx, sin * sx, -sin * sy, cos * sy, num(e, 10) + dx * cos - dy * sin, num(e, 20) + dx * sin + dy * cos];
-            place(block.entities, times(times(turned, put), [1, 0, 0, 1, -block.base[0], -block.base[1]]), layer, depth + 1);
+            const placed: Matrix = [cos * sx, sin * sx, -sin * sy, cos * sy, num(e, 10) + dx * cos - dy * sin, num(e, 20) + dx * sin + dy * cos];
+            put(block.entities, times(times(turned, placed), [1, 0, 0, 1, -block.base[0], -block.base[1]]), layer, depth + 1);
             if (++steps > MAX_STEPS) truncated = true;
           }
         }
         continue;
       }
 
-      for (const line of linesOf(e)) {
+      for (const line of (e.lines ??= linesOf(e))) {
         const out: number[] = new Array(line.points.length);
         for (let i = 0; i < line.points.length; i += 2) {
           const [x, y] = [line.points[i], line.points[i + 1]];
@@ -329,19 +448,25 @@ export function parseDxf(text: string): DxfPlan {
           out[i + 1] = Math.round((turned[1] * x + turned[3] * y + turned[5]) * 1e4) / 1e4;
         }
         if (!out.every(Number.isFinite)) continue;
-        points += out.length / 2;
-        const into = layers.get(layer);
-        if (into) into.push({ points: out, closed: line.closed });
-        else layers.set(layer, [{ points: out, closed: line.closed }]);
+        keep(layer, { points: out, closed: line.closed });
       }
     }
   };
-  place(drawn, IDENTITY, null, 0);
+  put(drawn(), IDENTITY, null, 0);
+  if (full) return null;
+  for (const { lines } of bySize.values()) {
+    for (const [layer, line] of lines) {
+      const into = layers.get(layer);
+      if (into) into.push(line);
+      else layers.set(layer, [line]);
+    }
+  }
 
   return {
     layers: [...layers].map(([name, lines]) => ({ name, lines, off: off.has(name) })).sort((a, b) => a.name.localeCompare(b.name)),
     metresPerUnit,
     solids,
     truncated,
+    thinnedTo: smallest === -Infinity ? 0 : sizeOfStep(smallest + 1),
   };
 }

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { newDevice, test, uniqueName } from './helpers'
 import { FakeConsole } from './dmxSender'
+import { fileURLToPath } from 'node:url'
 
 /**
  * The lighting module through a real box: a plot syncing between two
@@ -77,6 +78,30 @@ test('a venue opened from a file is round the rig on every device', async ({ bro
 
   await dialog.getByRole('button', { name: 'Remove' }).click()
   await expect(bob.locator('main svg path[class*="venue"]')).toHaveCount(0)
+})
+
+test("a venue's DWG opens as it was sent", async ({ browser }) => {
+  // Here and not in the unit tests: joining the reader's files up for the web
+  // is what can break it.
+  const page = await newDevice(browser, 'Carol Drawing')
+  const fetched: string[] = []
+  page.on('request', (r) => fetched.push(r.url()))
+  const reader = () => fetched.filter((u) => /\/assets\/dwg-/.test(u)).length
+
+  await openLighting(page)
+  await createPlot(page, uniqueName('Drawn Hall'))
+  await page.getByRole('button', { name: 'Venue', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Venue' })
+  expect(reader()).toBe(0)
+  await dialog
+    .locator('input[type=file]')
+    .setInputFiles(fileURLToPath(new URL('./fixtures/saved-by-autocad.dwg', import.meta.url)))
+  await expect(dialog.getByRole('button', { name: 'Remove' })).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  expect(reader()).toBe(1)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('tab', { name: '3D' }).click()
+  await expect(page.locator('main svg path[class*="venue"]')).toHaveCount(1)
 })
 
 test('a plot syncs between two devices with crew identity presence', async ({ browser }) => {

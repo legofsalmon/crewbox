@@ -113,7 +113,8 @@ export default defineConfig({
          * The ST 2110 checks' WebAssembly is left out for the same reason,
          * at twice the size: the precache takes .wasm by default, and a
          * megabyte only the Network page's tools use would reach every
-         * phone on install. Its runtime rule is below too.
+         * phone on install. Its runtime rule is below too. So is the reader
+         * of a venue's DWG, another megabyte.
          */
         /**
          * Workbox's own default, plus IBM Plex's Latin files (about 130 KB
@@ -131,6 +132,9 @@ export default defineConfig({
           '**/st2110_wasm_bg-*.wasm',
           '**/st2110_wasm_bg-*.wasm.br',
           '**/st2110_wasm_bg-*.wasm.gz',
+          '**/dwg-*.js',
+          '**/dwg-*.js.br',
+          '**/dwg-*.js.gz',
         ],
         runtimeCaching: [
           {
@@ -162,6 +166,16 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'crewbox-st2110',
+              expiration: { maxEntries: 2 },
+            },
+          },
+          {
+            // What reads a venue's DWG (lighting/venue/dwg.ts), kept once a
+            // device has opened one.
+            urlPattern: ({ url }) => /\/assets\/dwg-.*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'crewbox-dwg',
               expiration: { maxEntries: 2 },
             },
           },
