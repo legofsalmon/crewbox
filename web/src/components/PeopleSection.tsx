@@ -348,11 +348,15 @@ function DepartmentsList({
           Add department
         </button>
       </form>
-      {error && (
-        <p className="admin-error admin-department-error" id="admin-department-error" role="alert">
-          {error}
-        </p>
-      )}
+      {/* The error's line is there from the start, so when one comes it takes
+          room that was already there and the list below does not jump. */}
+      <p
+        className="admin-error admin-department-error"
+        id="admin-department-error"
+        aria-live="polite"
+      >
+        {error}
+      </p>
     </>
   )
 }
