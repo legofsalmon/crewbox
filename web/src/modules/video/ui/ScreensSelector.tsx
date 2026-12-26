@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { useFileDrop } from '../../../lib/useFileDrop.ts'
 import { useStore } from '../../../store.ts'
 import { ago } from '../model/format.ts'
@@ -85,6 +86,7 @@ export default function ScreensSelector({
           takes its pixels from, and where they land on every screen.
         </p>
       </header>
+      <OnAirSlot />
 
       <div className={styles.actions}>
         <button

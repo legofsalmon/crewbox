@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { MAX_CUE_LABEL, cueWhere, type Cue } from '@crewbox/shared'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { useAgenda } from '../../../shell/timetable/hooks.ts'
 import { stagesIn } from '../../../shell/timetable/model.ts'
 import { useStore } from '../../../store.ts'
@@ -33,6 +34,7 @@ export default function CuesMain() {
           they’re standing by, and you send GO. No talking needed.
         </p>
       </header>
+      <OnAirSlot />
 
       {cues === null ? (
         <div className={styles.empty}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NetmapDevice, NetmapLane, NetmapPayload, NetmapWifi } from '@crewbox/shared'
 import { openSession } from '../../lib/sessions.ts'
 import DrawerButton from '../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../components/OnAirBar.tsx'
 import { reportAge } from './model/age.ts'
 import {
   STATE_WORDS,
@@ -89,6 +90,7 @@ export default function NetworkMap() {
           </span>
         )}
       </header>
+      <OnAirSlot />
 
       {error && <p className={styles.note}>Waiting for the box: {error}</p>}
       {!map && !error && <p className={styles.note}>Asking the box what it can see…</p>}

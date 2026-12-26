@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { useFileDrop } from '../../../lib/useFileDrop.ts'
 import { createPlot, deletePlot } from '../store/docManager'
 import { usePlotIndex } from '../store/hooks'
@@ -94,6 +95,7 @@ export default function PlotSelector({
           box.
         </p>
       </header>
+      <OnAirSlot />
 
       <div className={styles.actions}>
         <button type="button" className={styles.createButton} onClick={() => setCreating(true)}>

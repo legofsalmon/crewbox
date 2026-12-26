@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openSession } from '../../lib/sessions.ts'
 import DrawerButton from '../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../components/OnAirBar.tsx'
 import { fetchAudit, fetchSeries } from './model/api.ts'
 import { reportAge } from './model/age.ts'
 import { GRADE_LABELS, overallGrade, seriesWanted } from './model/grade.ts'
@@ -134,6 +135,7 @@ function NetworkAudit() {
           </span>
         )}
       </header>
+      <OnAirSlot />
 
       {/*
         A report on screen is a report from *some* moment, and once the pane

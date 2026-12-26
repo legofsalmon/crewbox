@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DrawerButton from '../../../shell/DrawerButton.tsx'
+import { OnAirSlot } from '../../../components/OnAirBar.tsx'
 import { createSheet, createSheetFromImport, deleteSheet } from '../store/docManager'
 import { useSheetIndex } from '../store/hooks'
 import { isoToDisplay } from '../model/date'
@@ -127,6 +128,7 @@ export default function SheetSelector({
         </div>
         <p>Input patch per act, sub-boxes and a lineup — shared live with everyone on the box.</p>
       </header>
+      <OnAirSlot />
 
       {/* Buttons stay put and the form opens below them, the same way a
           lighting plot does it — swapping the actions out for a form made the

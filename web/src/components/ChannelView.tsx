@@ -7,6 +7,7 @@ import MessageFilterBar from './MessageFilterBar.tsx'
 import Composer from './Composer.tsx'
 import SignalBars from './SignalBars.tsx'
 import DrawerButton from '../shell/DrawerButton.tsx'
+import { OnAirSlot } from './OnAirBar.tsx'
 import AlertLevelMenu from './AlertLevelMenu.tsx'
 import { MAX_LISTEN } from '../lib/voice-state.ts'
 
@@ -141,6 +142,7 @@ export default function ChannelView({ channelId }: { channelId: string }) {
           </svg>
         </button>
       </header>
+      <OnAirSlot />
       {filterOpen && (
         <MessageFilterBar channelId={channelId} filter={filter} onChange={setFilter} />
       )}
